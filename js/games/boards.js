@@ -4,9 +4,13 @@
   const xy = (c, n) => [c % n * 100, (c / n | 0) * 100];
   const mid = (c, n) => xy(c, n).map(v => v + 50);
   const text = (x, y, t, s = 46, f = '#23301f', extra = '') => `<text x="${x}" y="${y}" font-size="${s}" fill="${f}" text-anchor="middle" dominant-baseline="central" ${extra}>${G.esc(t)}</text>`;
-  const sq = (c, n, f, extra = '') => { const [x, y] = xy(c, n); return `<rect x="${x}" y="${y}" width="100" height="100" fill="${f}" ${extra}/>`; };
+  const sq = (c, n, f, extra = '') => { const [x, y] = xy(c, n); return `<rect class="cell" data-k="c${c}" x="${x}" y="${y}" width="100" height="100" fill="${f}" ${extra}/>`; };
+  /* a piece that bounces in when it appears and shrinks away when it goes */
+  const pop = (c, svg, cls = '') => `<g class="pop ${cls}" data-c="${c}">${svg}</g>`;
+  /* a line through cells, one stretch per step, so only the newest stretch draws itself */
+  const trail = (cs, n, col, w) => cs.slice(1).map((c, i) => `<path class="seg" pathLength="1" d="M${mid(cs[i], n).join(' ')}L${mid(c, n).join(' ')}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/>`).join('');
   const lines = (n, col = '#23301f22') => G.range(n - 1).map(i => `<path d="M${(i + 1) * 100} 0V${n * 100}M0 ${(i + 1) * 100}H${n * 100}" stroke="${col}" stroke-width="3"/>`).join('');
-  const bad = (c, n) => { const [x, y] = xy(c, n); return `<rect x="${x + 5}" y="${y + 5}" width="90" height="90" rx="12" fill="#d3261f33" stroke="#c81e1e" stroke-width="6"/>`; };
+  const bad = (c, n) => { const [x, y] = xy(c, n); return `<rect class="bad" x="${x + 5}" y="${y + 5}" width="90" height="90" rx="12" fill="#d3261f33" stroke="#c81e1e" stroke-width="6"/>`; };
   const add = g => G.games.push(g);
 
   /* ---------- Scarecrows ---------- */
@@ -23,9 +27,9 @@
         if (c % n < n - 1 && reg[c] !== reg[c + 1]) b += `M${x + 100} ${y}v100`;
         if (c < n * n - n && reg[c] !== reg[c + n]) b += `M${x} ${y + 100}h100`;
         if (clash) o += bad(c, n);
-        if (m[c] === 2) o += G.use('crow', x + 8, y + 8, 84);
-        else if (m[c] === 1) o += `<path d="M${x + 38} ${y + 38}l24 24m0-24l-24 24" stroke="#23301f" stroke-width="7" stroke-linecap="round" opacity=".65"/>`;
-        else if (G.auto() && on.some(a => G.crows.clash(n, reg, a, c))) o += `<circle cx="${x + 50}" cy="${y + 50}" r="8" fill="#23301f" opacity=".45"/>`;
+        if (m[c] === 2) o += pop(c, G.use('crow', x + 8, y + 8, 84), 'sway');
+        else if (m[c] === 1) o += pop(c, `<path d="M${x + 38} ${y + 38}l24 24m0-24l-24 24" stroke="#23301f" stroke-width="7" stroke-linecap="round" opacity=".65"/>`, 'quick');
+        else if (G.auto() && on.some(a => G.crows.clash(n, reg, a, c))) o += `<circle class="dot" cx="${x + 50}" cy="${y + 50}" r="8" fill="#23301f" opacity=".45"/>`;
       }
       return o + lines(n) + `<path d="${b}" stroke="#23301f" stroke-width="7" stroke-linecap="square" fill="none"/>`;
     },
@@ -64,7 +68,7 @@
         const [x, y] = xy(c, n);
         o += sq(c, n, giv[c] >= 0 ? '#e3d9b8' : '#fbf7e6');
         if (w.has(c)) o += bad(c, n);
-        if (g[c] >= 0) o += G.use(g[c] ? 'bee' : 'bloom', x + 14, y + 14, 72);
+        if (g[c] >= 0) o += pop(c, G.use(g[c] ? 'bee' : 'bloom', x + 14, y + 14, 72), g[c] ? 'buzz' : 'spin');
       }
       o += lines(n, '#23301f44');
       for (const e in signs) {
@@ -93,12 +97,14 @@
       let o = ''; const on = new Set(p);
       for (let c = 0; c < n * n; c++) o += sq(c, n, on.has(c) ? '#e6d3f3' : (c + (c / n | 0) * (n % 2 ? 0 : 1)) % 2 ? '#dcefb4' : '#e8f6c8');
       o += lines(n, '#23301f1c');
-      const d = 'M' + p.map(c => mid(c, n).join(' ')).join('L');
-      if (p.length > 1) o += `<path d="${d}" fill="none" stroke="#a66bcf" stroke-width="46" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#c99be6" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>`;
+      o += trail(p, n, '#a66bcf', 46) + trail(p, n, '#c99be6', 20);
       for (const e in walls) { const [a, b] = e.split('-').map(Number), [x, y] = xy(b, n); o += `<path d="M${x} ${y}${b - a === 1 ? 'v' : 'h'}100" stroke="#4d4a55" stroke-width="16" stroke-linecap="round"/><path d="M${x} ${y}${b - a === 1 ? 'v' : 'h'}100" stroke="#9a96a5" stroke-width="6" stroke-linecap="round" stroke-dasharray="16 14"/>`; }
       const h = p[p.length - 1], [hx, hy] = xy(h, n);
-      for (let c = 0; c < n * n; c++) if (num[c]) { const [x, y] = xy(c, n); o += c === h ? G.use('leaf', x + 4, y + 34, 60) + text(x + 34, y + 64, num[c], 32, '#fff', 'font-weight="700"') : G.use('leaf', x + 10, y + 10, 80) + text(x + 50, y + 53, num[c], 38, '#fff', 'font-weight="700"'); }
-      return o + (num[h] ? G.use('snail', hx + 42, hy + 2, 56) : G.use('snail', hx + 8, hy + 8, 84));
+      for (let c = 0; c < n * n; c++) if (num[c]) { const [x, y] = xy(c, n); o += pop(c, c === h ? G.use('leaf', x + 4, y + 34, 60) + text(x + 34, y + 64, num[c], 32, '#fff', 'font-weight="700"') : G.use('leaf', x + 10, y + 10, 80) + text(x + 50, y + 53, num[c], 38, '#fff', 'font-weight="700"')); }
+      /* the snail glides, and faces the way it last went sideways */
+      let k = p.length - 1; while (k > 0 && Math.abs(p[k] - p[k - 1]) !== 1) k--;
+      const [sx, sy, z] = num[h] ? [hx + 42, hy + 2, .56] : [hx + 8, hy + 8, .84];
+      return o + `<g class="snail" data-k="snail" style="transform:translate(${sx}px,${sy}px) scale(${z})"><g class="squish">${G.use('snail', 0, 0, 100, k > 0 && p[k] < p[k - 1] ? 'transform="scale(-1 1)"' : '')}</g></g>`;
     },
     /* walk toward cell c in a straight line, as far as the rules allow */
     walk({ puz: { n, num, walls }, st }, c) {
@@ -131,7 +137,7 @@
         const [x, y] = xy(c, 6), peer = s != null && G.tray.peers[s].includes(c), same = s != null && g[s] && g[c] === g[s];
         o += sq(c, 6, c === s ? '#ffd34d' : same ? '#ffe7a0' : peer ? '#f3e6d0' : giv[c] ? '#eddcc4' : '#fffaf0');
         if (g[c] && G.tray.peers[c].some(q => g[q] === g[c])) o += bad(c, 6);
-        if (g[c]) o += text(x + 50, y + 53, g[c], 58, giv[c] ? '#2b1a10' : '#c2401a', 'font-weight="700"');
+        if (g[c]) o += pop(c, text(x + 50, y + 53, g[c], 58, giv[c] ? '#2b1a10' : '#c2401a', 'font-weight="700"'));
         else for (let v = 1; v < 7; v++) if (note[c] >> v & 1) o += text(x + 22 + (v - 1) % 3 * 28, y + 32 + (v > 3 ? 40 : 0), v, 27, '#6b4a35');
       }
       return o + lines(6, '#2b1a1040') + '<path d="M300 0V600M0 200H600M0 400H600" stroke="#2b1a10" stroke-width="8"/>';
@@ -166,12 +172,12 @@
       for (let c = 0; c < n * n; c++) o += sq(c, n, '#ecdcc0');
       o += lines(n, '#5b3a1f3a');
       const rect = ([x, y, w, h], f, s, more = '') => `<rect x="${x * 100 + 5}" y="${y * 100 + 5}" width="${w * 100 - 10}" height="${h * 100 - 10}" rx="16" fill="${f}" stroke="${s}" stroke-width="8" ${more}/>`;
-      for (const q of b) { const i = this.clue(puz, q), good = G.beds.fits(clues[i], q); o += rect(q, SOIL[i % SOIL.length], good ? '#5b3a1f' : '#c81e1e', good ? '' : 'stroke-dasharray="18 12"'); }
+      for (const q of b) { const i = this.clue(puz, q), good = G.beds.fits(clues[i], q); o += rect(q, SOIL[i % SOIL.length], good ? '#5b3a1f' : '#c81e1e', `class="pop" data-c="${q[1] * n + q[0]}"` + (good ? '' : ' stroke-dasharray="18 12"')); }
       for (const { c, k, s } of clues) {
         const [x, y] = mid(c, n), [w, h] = { square: [56, 56], wide: [76, 46], tall: [46, 76], 0: [62, 62] }[s || 0];
-        o += `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${s ? 6 : 31}" fill="#fffaf0" stroke="#5b3a1f" stroke-width="5" ${s ? '' : 'stroke-dasharray="9 7"'}/>` + (k ? text(x, y + 2, k, 36, '#3a2411', 'font-weight="700"') : '');
+        o += pop(c, `<rect x="${x - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="${s ? 6 : 31}" fill="#fffaf0" stroke="#5b3a1f" stroke-width="5" ${s ? '' : 'stroke-dasharray="9 7"'}/>` + (k ? text(x, y + 2, k, 36, '#3a2411', 'font-weight="700"') : ''));
       }
-      if (tmp) { const q = this.box(n, tmp.a, tmp.b); o += rect(q, '#ffffff66', '#23301f'); if (q[2] * q[3] > 1) o += text((q[0] + q[2] / 2) * 100, (q[1] + q[3] / 2) * 100, q[2] * q[3], 70, '#23301f', 'font-weight="700" opacity=".55"'); }
+      if (tmp) { const q = this.box(n, tmp.a, tmp.b); o += rect(q, '#ffffff66', '#23301f', 'class="grow" data-k="sel"'); if (q[2] * q[3] > 1) o += text((q[0] + q[2] / 2) * 100, (q[1] + q[3] / 2) * 100, q[2] * q[3], 70, '#23301f', 'font-weight="700" opacity=".55"'); }
       return o;
     },
     place(P, q) {
@@ -212,8 +218,8 @@
         o += sq(c, n, '#cfe9b4') + `<rect x="${x + 8}" y="${y + 8}" width="84" height="84" rx="22" fill="#bcdc9c"/>`;
         if (v == null) continue;
         const s = sel === c, can = sel != null && G.nb(n)[sel].includes(c) && G.dew.join(g[sel], v) != null;
-        if (s || can) o += `<rect x="${x + 4}" y="${y + 4}" width="92" height="92" rx="24" fill="${s ? '#ffd34d' : '#fff6cf'}" stroke="#e0a400" stroke-width="5"/>`;
-        o += G.use(typeof v === 'string' ? 'leaf' : 'drop', x + 6, y + 5, 88) + text(x + 50, y + (typeof v === 'string' ? 51 : 59), String(v).replace('x', '×'), String(v).length > 2 ? 32 : 40, '#fff', 'font-weight="700"');
+        if (s || can) o += `<rect class="ring" x="${x + 4}" y="${y + 4}" width="92" height="92" rx="24" fill="${s ? '#ffd34d' : '#fff6cf'}" stroke="#e0a400" stroke-width="5"/>`;
+        o += pop(c, G.use(typeof v === 'string' ? 'leaf' : 'drop', x + 6, y + 5, 88) + text(x + 50, y + (typeof v === 'string' ? 51 : 59), String(v).replace('x', '×'), String(v).length > 2 ? 32 : 40, '#fff', 'font-weight="700"'), 'wet');
       }
       return o;
     },
@@ -221,7 +227,7 @@
       const { n } = P.puz, g = P.st.g;
       if (!G.nb(n)[a].includes(b) || g[b] == null) return false;
       if (G.dew.join(g[a], g[b]) == null) { P.say('Those two do not join.'); return false; }
-      P.st.g = G.dew.move(g, a, b); P.sel = null; P.glow = [b];
+      P.st.g = G.dew.move(g, a, b); P.sel = null; P.fly = [a, b];
       if (P.st.g.filter(v => v != null).length > 1 && !G.dew.moves(n, P.st.g).length) P.say('No drops can join now. Undo a few steps.');
       return true;
     },
@@ -247,12 +253,12 @@
     how: ['Trace words through neighboring letters: up, down, left or right.', 'The slots below show how long each word is.', 'Every letter belongs to exactly one word, so a real word can still be the wrong one.', 'Tap a found word to let it go.'],
     gen: (r, l) => G.vine.gen(r, l), size: p => p.n, init: () => ({ w: [] }),
     draw({ puz: { n, L }, st: { w }, tmp }) {
-      let o = ''; const vine = (cs, a, b) => { const d = 'M' + cs.map(c => mid(c, n).join(' ')).join('L'); return `<path d="${d}" fill="none" stroke="${b}" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${a}" stroke-width="68" stroke-linecap="round" stroke-linejoin="round"/>`; };
+      let o = ''; const vine = (cs, a, b) => { const d = 'M' + cs.map(c => mid(c, n).join(' ')).join('L'); return `<g class="vine"><path d="${d}" fill="none" stroke="${b}" stroke-width="80" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${a}" stroke-width="68" stroke-linecap="round" stroke-linejoin="round"/></g>`; };
       for (let c = 0; c < n * n; c++) o += L[c] ? sq(c, n, '#f4fbe4') : sq(c, n, '#7a5233') + G.use('pot', xy(c, n)[0] + 20, xy(c, n)[1] + 18, 60, 'opacity=".9"');
       o += lines(n, '#23301f1f');
       w.forEach((cs, i) => o += vine(cs, VINE[i % VINE.length], '#3f7a35'));
-      if (tmp && tmp.p.length) o += vine(tmp.p, '#ffd34d', '#8a6400') + `<circle cx="${mid(tmp.p[0], n)[0]}" cy="${mid(tmp.p[0], n)[1]}" r="40" fill="none" stroke="#8a6400" stroke-width="6"/>`;
-      for (let c = 0; c < n * n; c++) if (L[c]) { const [x, y] = mid(c, n); o += text(x, y + 3, L[c].toUpperCase(), 48, '#23301f', 'font-weight="700"'); }
+      if (tmp && tmp.p.length) o += [['#8a6400', 80], ['#ffd34d', 68]].map(([f, w]) => `<circle class="dot" cx="${mid(tmp.p[0], n)[0]}" cy="${mid(tmp.p[0], n)[1]}" r="${w / 2}" fill="${f}"/>` + trail(tmp.p, n, f, w)).join('') + `<circle cx="${mid(tmp.p[0], n)[0]}" cy="${mid(tmp.p[0], n)[1]}" r="40" fill="none" stroke="#8a6400" stroke-width="6"/>`;
+      for (let c = 0; c < n * n; c++) if (L[c]) { const [x, y] = mid(c, n); const at = w.map(q => q.indexOf(c)).find(i => i >= 0); o += `<g class="${at >= 0 ? 'hop' : tmp && tmp.p.includes(c) ? 'lift' : 'rest'}" data-c="${c}"${at > 0 ? ` style="animation-delay:${at * 45}ms"` : ''}>${text(x, y + 3, L[c].toUpperCase(), 48, '#23301f', 'font-weight="700"')}</g>`; }
       return o;
     },
     extra(P) {

@@ -33,11 +33,13 @@
   G.icon = id => `<svg viewBox="0 0 100 100" aria-hidden="true">${G.use(id, 0, 0, 100)}</svg>`;
 
   /* The garden scene: `list` holds the game ids of the latest solves, one flower each. */
-  G.scene = (list, total) => {
+  G.scene = (list, total, since = total, view = 1200) => {
+    /* narrow screens crop the sides, so plant only across the `view` units that show */
     const W = 1200, H = 420, r = G.rng(7), off = total - list.length;
     const fl = list.map((id, i) => {
-      const q = G.rng((i + off) * 7919 + 13), row = (i + off) % 3, x = 20 + ((i + off) * 137.5 + q() * 40) % (W - 60), y = [318, 352, 388][row] + q() * 14, s = [40, 52, 64][row], h = s * (.9 + q() * .7), g = G.games.find(g => g.id === id);
-      return { y, svg: `<g><path d="M${x} ${y}q${q() * 14 - 7} ${-h / 2} 0 ${-h}" stroke="#2f7d32" stroke-width="5" fill="none"/><path d="M${x} ${y - h * .3}q${s * .5} -4 ${s * .5} ${-s * .4}q${-s * .4} 0 ${-s * .5} ${s * .4}z" fill="#57ab3a"/>${G.use(g ? g.flower : 'daisy', x - s / 2, y - h - s / 2, s)}</g>` };
+      const q = G.rng((i + off) * 7919 + 13), row = (i + off) % 3, x = W / 2 - view / 2 + 26 + ((i + off) * .618 % 1 * .94 + q() * .06) * (view - 52), y = [318, 352, 388][row] + q() * 14, s = [40, 52, 64][row], h = s * (.9 + q() * .7), g = G.games.find(g => g.id === id);
+      const fresh = i + off - Math.max(since, total - 12);
+      return { y, svg: `<g${fresh >= 0 ? ` class="sprout" style="animation-delay:${300 + fresh * 130}ms"` : ''}><path d="M${x} ${y}q${q() * 14 - 7} ${-h / 2} 0 ${-h}" stroke="#2f7d32" stroke-width="5" fill="none"/><path d="M${x} ${y - h * .3}q${s * .5} -4 ${s * .5} ${-s * .4}q${-s * .4} 0 ${-s * .5} ${s * .4}z" fill="#57ab3a"/>${G.use(g ? g.flower : 'daisy', x - s / 2, y - h - s / 2, s)}</g>` };
     }).sort((a, b) => a.y - b.y).map(f => f.svg).join('');
     const tuft = G.range(60).map(() => { const x = r() * W, y = 300 + r() * 110; return `<path d="M${x} ${y}l-5-13 7 10 3-15 3 15 7-10-5 13z"/>`; }).join('');
     const fence = G.range(31).map(i => `<path d="M${i * 40 + 2} 292v-54l11-13 11 13v54z"/>`).join('');

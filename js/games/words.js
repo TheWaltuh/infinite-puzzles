@@ -39,17 +39,19 @@
     draw(P) {
       const ol = P.root.firstChild, li = i => ol.querySelector(`[data-i="${i}"]`), open = this.open(P);
       const now = [...ol.children].slice(1, -1).map(e => +e.dataset.i);
-      if (now.join() !== P.st.order.join()) { const act = document.activeElement; P.st.order.forEach(i => ol.insertBefore(li(i), li('b'))); if (act && ol.contains(act)) act.focus(); }
+      if (now.join() !== P.st.order.join()) { const act = document.activeElement; G.glide(ol.children, () => P.st.order.forEach(i => ol.insertBefore(li(i), li('b')))); if (act && ol.contains(act)) act.focus(); }
       let prev = null;
       for (const e of ol.children) {
         const end = e.classList.contains('end'), i = this.idx(e), inp = e.querySelector('input'), ok = this.ok(P, i) && (!end || open);
         const v = end && !open ? '' : (P.st.t[i] || '').toUpperCase(); if (inp.value !== v) inp.value = v;
         e.querySelector('span').textContent = end && !open ? (e.dataset.i === 'a' ? 'Top rung: unlocks when the ladder is in order' : 'Bottom rung: unlocks too') : P.puz.clues[i];
         inp.disabled = end && !open; inp.readOnly = ok || P.over; inp.setAttribute('aria-label', e.querySelector('span').textContent);
+        if (P.drawn && ok && !e.classList.contains('ok')) G.anim(e, 'hop'); if (P.drawn && end && open && e.classList.contains('shut')) G.anim(e, 'pop'); if (P.drawn && !ok && v.length === 4 && !e.classList.contains('miss')) G.anim(inp, 'shake');
         e.classList.toggle('ok', ok); e.classList.toggle('open', open); e.classList.toggle('shut', end && !open);
         e.classList.toggle('miss', !ok && v.length === 4);
         e.classList.toggle('link', prev != null && ok && G.trellis.near(P.puz.words[prev], P.puz.words[i])); prev = ok ? i : null;
       }
+      P.drawn = true;
     },
     hint(P) {
       const list = [...P.st.order, ...(this.open(P) ? this.ends(P) : [])], i = list.find(i => !this.ok(P, i));
@@ -79,6 +81,8 @@
     draw(P) {
       const { st, puz } = P;
       P.root.querySelector('.dig').innerHTML = puz.items.map((t, i) => i < st.n || st.done ? `<li class="${i < st.n ? 'up' : 'late'}">${G.esc(t)}</li>` : `<li class="down">Clue ${i + 1}</li>`).join('') + (st.done ? `<li class="answer">${G.esc(puz.a)}</li>` : '');
+      if (P.drawn) { P.root.querySelectorAll('.dig li').forEach((e, i) => { if (i >= P.drawn.n && (i < st.n || st.done && !P.drawn.done)) G.anim(e, 'dig', st.done ? (i - P.drawn.n) * 70 : 0); }); if (st.bad.length > P.drawn.bad) G.anim(P.root.querySelector('form'), 'shake'); }
+      P.drawn = { n: st.n, done: st.done, bad: st.bad.length };
       P.root.querySelector('.tried').textContent = st.bad.length ? 'Tried: ' + st.bad.join(', ') : ' ';
       P.root.querySelector('form').hidden = !!st.done;
     },

@@ -2,7 +2,8 @@
 {
   const $ = id => document.getElementById(id), KEY = 'endless-garden', FUSE = 5;
   const byId = id => G.games.find(g => g.id === id);
-  let S = { lvl: {}, auto: false, after: 'same', grown: [], total: 0, wins: {}, best: {}, seen: {}, used: [], cur: {} }, P = null, fuse = null;
+  const CHEERS = ['Beautifully grown!', 'Pip is so proud!', 'What a green thumb!', 'Fresh as a daisy!', 'That one bloomed!', 'Hooray, a flower!', 'Dig that!', 'Sunshine all round!'];
+  let S = { lvl: {}, auto: false, after: 'same', grown: [], total: 0, shown: 0, wins: {}, best: {}, seen: {}, used: [], cur: {} }, P = null, fuse = null;
 
   const save = () => { if (P) S.cur[P.g.id] = { puz: P.puz, st: P.st, t: P.t, lvl: P.lvl, undo: P.undo.slice(-60), over: P.over, helped: P.helped }; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
   const time = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -22,14 +23,15 @@
   }
 
   /* ---------- running a game ---------- */
-  function start(id, renew) {
+  function start(id, renew, slide) {
     stopFuse();
+    if (slide) { G.swap($('window'), $('stage'), () => start(id, renew)); return; }
     const g = byId(id), lvl = S.lvl[id] ?? 1, old = S.cur[id], keep = !renew && old && !old.over && old.lvl === lvl;
     const puz = keep ? old.puz : fresh(g, lvl);
     P = { g, puz, lvl, st: keep ? old.st : g.init(puz), t: keep ? old.t : 0, undo: keep ? old.undo : [], helped: keep && old.helped, over: false, tmp: null, sel: null, cur: 0, root: $('stage'), edit, begin, end, say };
     $('gname').textContent = g.name; document.title = g.name + ' · Endless Garden';
     $('how').innerHTML = g.how.map(t => `<li>${G.esc(t)}</li>`).join('');
-    $('burst').innerHTML = ''; $('done').hidden = true; $('tools').hidden = false; $('undo').hidden = $('again').hidden = !!g.noUndo;
+    $('done').hidden = true; $('tools').hidden = false; $('undo').hidden = $('again').hidden = !!g.noUndo;
     $('tools').style.gridTemplateColumns = g.noUndo ? 'repeat(2,minmax(0,1fr))' : '';
     if (g.size) { const n = g.size(puz) * 100; P.root.innerHTML = `<svg id="board" viewBox="0 0 ${n} ${n}" tabindex="0" role="application" aria-label="${G.esc(g.name)} board. Arrow keys move, Enter acts."></svg>`; } else g.mount(P);
     say(''); side(); draw(); save();
@@ -45,9 +47,9 @@
     const { g, puz } = P;
     if (g.size) {
       const n = g.size(puz), box = (c, cls) => `<rect class="${cls}" x="${c % n * 100 + 6}" y="${(c / n | 0) * 100 + 6}" width="88" height="88" rx="14"/>`;
-      $('board').innerHTML = g.draw(P) + (P.glow || []).map(c => box(c, 'glow')).join('') + box(P.cur, 'cursor').replace('/>', ' fill="none" stroke="#e01e5a" stroke-width="7"/>');
+      G.morph($('board'), g.draw(P) + (P.glow || []).map(c => box(c, 'glow')).join('') + box(P.cur, 'cursor').replace('/>', ' data-k="cursor" fill="none" stroke="#e01e5a" stroke-width="7"/>'), n, P.fly); P.fly = null;
     } else g.draw(P);
-    const x = g.extra ? g.extra(P) : ''; if ($('extra').dataset.x !== x) { const a = document.activeElement?.dataset?.act; $('extra').innerHTML = $('extra').dataset.x = x; if (a) $('extra').querySelector(`[data-act="${a}"]`)?.focus(); }
+    const x = g.extra ? g.extra(P) : ''; if ($('extra').dataset.x !== x) { const had = [...$('extra').querySelectorAll('.slot.on')].map(e => e.getAttribute('aria-label')), a = document.activeElement?.dataset?.act; $('extra').innerHTML = $('extra').dataset.x = x; if (a) $('extra').querySelector(`[data-act="${a}"]`)?.focus(); $('extra').querySelectorAll('.slot.on').forEach(e => { if (!had.includes(e.getAttribute('aria-label'))) [...e.children].forEach((q, i) => G.anim(q, 'hop', i * 45)); }); }
     $('undo').disabled = !P.undo.length;
   }
   function say(t) { $('msg').textContent = t; }
@@ -63,26 +65,36 @@
     const { g } = P, won = g.won(P), lost = !won && g.lost && g.lost(P);
     if (!won && !lost) return;
     P.over = true; P.tmp = P.sel = null;
-    let head = 'Not this time', sub = 'A new one is on its way.';
+    let party = null, head = 'Not this time', sub = 'A new one is on its way.';
     if (won) {
       const k = g.id + P.lvl, rec = !P.helped && (!S.best[k] || P.t < S.best[k]);
       if (rec) S.best[k] = Math.max(1, Math.round(P.t));
       S.wins[g.id] = (S.wins[g.id] || 0) + 1; S.total++; S.grown = [...S.grown, g.id].slice(-90);
-      head = `Solved in ${time(P.t)}`; sub = rec && S.wins[g.id] > 1 ? 'Your best time yet.' : `Flower ${S.total} is in the garden.`;
-      const r = G.rng(seedNow()); $('burst').innerHTML = G.range(11).map(i => `<svg viewBox="0 0 100 100" style="left:${r() * 82}%;top:${r() * 82}%;animation-delay:${i * 45}ms">${G.use(g.flower, 0, 0, 100)}</svg>`).join('');
-      setTimeout(() => { $('burst').innerHTML = ''; }, 2600);
+      const big = S.total % 10 === 0; head = big ? `${S.total} flowers!` : G.pick(Math.random, CHEERS);
+      sub = `Solved in ${time(P.t)}. ` + (rec && S.wins[g.id] > 1 ? 'Your best time yet.' : big ? 'What a garden.' : `Flower ${S.total} is planted.`);
+      party = () => celebrate(g, big);
     }
     draw(); save(); side(); say('');
     $('dhead').textContent = head; $('dsub').textContent = sub; $('stay').hidden = false; $('fuse').hidden = false;
-    $('tools').hidden = true; $('done').hidden = false; document.activeElement?.blur?.();
-    const len = (g.id === 'root' ? 8 : FUSE) * 1000, t0 = performance.now();
-    fuse = setInterval(() => { const f = 1 - (performance.now() - t0) / len; $('fuse').style.transform = `scaleX(${Math.max(0, f)})`; if (f <= 0) next(); }, 50);
+    $('pip').innerHTML = G.pip(g.flower, !won); $('tools').hidden = true; $('done').hidden = false; document.activeElement?.blur?.(); $('done').scrollIntoView({ block: 'nearest', behavior: G.calm() ? 'auto' : 'smooth' }); if (party) party();
+    const len = (g.id === 'root' ? 8 : FUSE) * 1000;
+    $('fuse').getAnimations().forEach(a => a.cancel()); $('fuse').animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: len, fill: 'forwards' });
+    fuse = setTimeout(next, len);
   }
-  function stopFuse() { clearInterval(fuse); fuse = null; }
+  function stopFuse() { clearTimeout(fuse); fuse = null; }
+  /* petals from both corners of the crate, and a wave of hops across the solved board */
+  function celebrate(g, big) {
+    const crate = document.querySelector('.crate'), n = g.size ? g.size(P.puz) : 1, still = G.calm();
+    G.petals(crate.getBoundingClientRect(), [g.color, '#ff7aa8', '#ffd34d', '#ffffff', '#8fcf4f', '#b98be0'], big ? 170 : 90);
+    if (still) return;
+    for (const e of $('stage').querySelectorAll('#board > [data-c], #board > .snail > .squish')) { const c = +(e.dataset.c ?? P.cur); G.anim(e, 'hop', 260 + (c % n + (c / n | 0)) * 55); }
+    $('stage').querySelectorAll('li').forEach((e, i) => G.anim(e, 'hop', 260 + i * 70));
+    crate.animate([{ transform: 'none' }, { transform: 'scale(1.025) rotate(-.6deg)' }, { transform: 'scale(.99) rotate(.4deg)' }, { transform: 'none' }], { duration: 520, easing: 'ease-out' });
+  }
   function next() {
     stopFuse();
     const id = P.g.id, to = S.after === 'mix' ? G.pick(Math.random, G.games.filter(g => g.id !== id)).id : id;
-    if (to === id) start(id, true); else location.hash = to;
+    if (to === id) start(id, true, true), scrollTo({ top: 0, behavior: G.calm() ? 'auto' : 'smooth' }); else location.hash = to;
   }
 
   /* ---------- input ---------- */
@@ -91,7 +103,7 @@
   const pos = e => { const b = $('board').getBoundingClientRect(), n = P.g.size(P.puz); return [(e.clientX - b.left) / b.width * n, (e.clientY - b.top) / b.height * n]; };
   const stage = $('stage');
   stage.addEventListener('pointerdown', e => {
-    if (!P?.g.size || P.over || e.button || last || !e.target.closest('#board')) return;
+    if (!P?.g.size || P.over || e.button || last || !e.target.closest('#board') || stage.getAnimations().length) return; /* not while the board is sliding in */
     const [x, y] = pos(e), c = cell(x, y); if (c < 0) return;
     stage.setPointerCapture(e.pointerId); last = { x, y, c, id: e.pointerId }; P.cur = c; begin(); P.g.down(P, c); draw();
   });
@@ -118,7 +130,7 @@
   $('extra').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !P.over) edit(() => P.g.act(P, b.dataset.act)); });
   $('undo').onclick = undo;
   $('again').onclick = () => { P.tmp = P.sel = null; edit(() => { P.st = P.g.init(P.puz); }); };
-  $('skip').onclick = () => start(P.g.id, true);
+  $('skip').onclick = () => start(P.g.id, true, true);
   $('hint').onclick = () => {
     let t = ''; P.helped = true;
     edit(() => { t = P.g.hint(P); });
@@ -127,14 +139,15 @@
   };
   $('next').onclick = next;
   $('stay').onclick = () => { stopFuse(); $('fuse').hidden = $('stay').hidden = true; };
-  $('lvl').onclick = e => { const v = e.target.dataset.v; if (v != null && +v !== P.lvl) { S.lvl[P.g.id] = +v; start(P.g.id, true); } };
+  $('lvl').onclick = e => { const v = e.target.dataset.v; if (v != null && +v !== P.lvl) { S.lvl[P.g.id] = +v; start(P.g.id, true, true); } };
   $('after').onclick = e => { if (e.target.dataset.v) { S.after = e.target.dataset.v; side(); save(); } };
   setInterval(() => { if (P && !P.over && !document.hidden && !$('play').hidden) { P.t++; $('clock').textContent = time(P.t); if (P.t % 5 === 0) save(); } }, 1000);
 
   /* ---------- pages ---------- */
   function garden() {
-    stopFuse(); if (P) save(); P = null; document.title = 'Endless Garden puzzles';
-    $('scene').innerHTML = G.scene(S.grown, S.total);
+    stopFuse(); if (P) save(); P = null; $('stage').innerHTML = ''; document.title = 'Endless Garden puzzles';
+    $('scene').innerHTML = G.scene(S.grown, S.total, S.shown, Math.min(1200, 420 * $('scene').parentNode.clientWidth / $('scene').parentNode.clientHeight)); S.shown = S.total; save();
+    $('visitor').innerHTML = G.icon('bee');
     $('tally').textContent = S.total ? `${S.total} ${S.total === 1 ? 'flower' : 'flowers'} grown, one for every puzzle solved.` : 'Nine puzzles that never run out. Solve one and a flower grows here.';
     $('packets').innerHTML = G.games.map(g => { const c = S.cur[g.id], w = S.wins[g.id]; return `<a class="packet" href="#${g.id}" style="--pc:${g.color};--pi:${g.ink}"><h2>${G.esc(g.name)}</h2><p>${G.esc(g.sub)}</p>${G.icon(g.icon)}<small>${c && !c.over && c.t > 5 ? 'Carry on, ' + time(c.t) : w ? w + ' solved' : 'Ready to plant'}</small></a>`; }).join('');
   }

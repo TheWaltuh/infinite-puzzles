@@ -15,6 +15,7 @@ async function run(b, url, mine, general) {
   const shot = n => out && page.screenshot({ path: path.join(out, n + '.png') });
   const P = f => page.evaluate(`(()=>{const P=G.debug();return ${f}})()`);
   const at = async c => { const n = await P('P.g.size(P.puz)'), r = await page.locator('#board').boundingBox(); return [r.x + (c % n + .5) * r.width / n, r.y + ((c / n | 0) + .5) * r.height / n]; };
+  const settle = () => page.waitForFunction(() => !['#stage', '.crate'].some(s => document.querySelector(s).getAnimations().length));
   const tap = async c => page.mouse.click(...await at(c));
   const drag = async cs => { await page.mouse.move(...await at(cs[0])); await page.mouse.down(); for (const c of cs.slice(1)) await page.mouse.move(...await at(c), { steps: 4 }); await page.mouse.up(); };
   const play = {
@@ -41,10 +42,10 @@ async function run(b, url, mine, general) {
       if (await P('P.lvl') !== lvl) await page.click(`#lvl [data-v="${lvl}"]`);
       await shot(`${id}-${lvl}`);
       const before = JSON.stringify(await P('P.puz'));
-      await play[id](); total++;
+      await settle(); await play[id](); total++;
       assert(await P('P.over'), `${id} level ${lvl} did not finish: ` + JSON.stringify(await P('[P.puz,P.st]')));
       assert(await page.isVisible('#done'));
-      if (lvl === 1) { await page.waitForTimeout(900); await shot(`${id}-won`); await page.waitForFunction(() => !G.debug().over, null, { timeout: 12000 }); }
+      if (lvl === 1) { await page.waitForTimeout(1250); await shot(`${id}-won`); assert(await page.isVisible('#pip svg')); await page.waitForFunction(() => !G.debug().over, null, { timeout: 12000 }); }
       else await page.click('#next');
       assert.notEqual(JSON.stringify(await P('P.puz')), before, 'a new puzzle starts'); assert(!await P('P.over')); assert(await page.isHidden('#done'));
     }
@@ -55,11 +56,11 @@ async function run(b, url, mine, general) {
     console.log('played', id);
   }
   if (!general) { assert.deepEqual(errs, []); return; }
-  await page.goto(url + '#root'); await page.waitForFunction(() => G.debug()?.g.id === 'root'); await page.click('#after [data-v="mix"]'); await play.root(); await page.click('#next'); await page.waitForFunction(() => G.debug().g.id !== 'root'); total++;
+  await page.goto(url + '#root'); await page.waitForFunction(() => G.debug()?.g.id === 'root'); await page.click('#after [data-v="mix"]'); await settle(); await play.root(); await page.click('#next'); await page.waitForFunction(() => G.debug().g.id !== 'root'); total++;
   await page.goto(url + '#garden'); await page.waitForSelector('.packet'); assert.equal((await page.textContent('#tally')).split(' ')[0], String(total)); await shot('home');
   // phones: no sideways scrolling, board fits
   await page.setViewportSize({ width: 375, height: 720 });
-  for (const id of ['garden', ...Object.keys(play)]) { await page.goto(url + '#' + id); await page.waitForTimeout(60); assert.equal(await page.evaluate('document.documentElement.scrollWidth'), 375, id); await shot('phone-' + id); }
-  await page.emulateMedia({ colorScheme: 'dark' }); await page.setViewportSize({ width: 1100, height: 860 }); await page.goto(url + '#garden'); await page.waitForTimeout(60); await shot('dark-home'); await page.goto(url + '#vine'); await page.waitForTimeout(60); await shot('dark-vine');
+  for (const id of ['garden', ...Object.keys(play)]) { await page.goto(url + '#' + id); await page.waitForTimeout(out ? 900 : 60); assert.equal(await page.evaluate('document.documentElement.scrollWidth'), 375, id); await shot('phone-' + id); }
+  await page.emulateMedia({ colorScheme: 'dark' }); await page.setViewportSize({ width: 1100, height: 860 }); await page.goto(url + '#garden'); await page.waitForTimeout(900); await shot('dark-home'); await page.goto(url + '#vine'); await page.waitForTimeout(900); await shot('dark-vine');
   assert.deepEqual(errs, []);
 }

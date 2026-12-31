@@ -1,7 +1,7 @@
 # Endless Garden
 
 Nine quick logic and word puzzles with no daily limit. Solve one and a freshly generated level starts by itself.
-Every solve plants a flower.
+Every solve plants a flower, and Pip the mole pops up to cheer. Animations respect the system's reduced-motion setting.
 
 Open `index.html` in a browser. There is nothing to install or build, and it can be hosted as a plain static site
 (for example with GitHub Pages).
