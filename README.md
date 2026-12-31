@@ -3,8 +3,15 @@
 Nine quick logic and word puzzles with no daily limit. Solve one and a freshly generated level starts by itself.
 Every solve plants a flower, and Pip the mole pops up to cheer. Animations respect the system's reduced-motion setting.
 
-Open `index.html` in a browser. There is nothing to install or build, and it can be hosted as a plain static site
-(for example with GitHub Pages).
+## Playing it
+
+- **On a computer:** open `dist/endless-garden.html`. The whole game is in that one file and needs no connection.
+- **On an iPhone:** iOS only adds web addresses to the home screen, not files. Upload the `dist/site` folder to any static
+  host (it needs https), open the address in Safari, then choose Share, Add to Home Screen. It opens full screen and works offline.
+
+Progress is kept per browser and per address, and the home-screen app keeps its own, so add it before starting to play.
+
+After changing the game, run `node tools/build.js` to refresh `dist/` and `sw.js`.
 
 | Game | Puzzle type | If you like |
 | --- | --- | --- |
@@ -34,5 +41,8 @@ The browser remembers which puzzles it has shown, so they do not come back. Prog
 
     node test/generators.test.js        # generates puzzles at every level and re-solves them
     node test/browser.test.js [folder]  # plays every game in Chromium (needs Playwright)
+    PAGE=dist/endless-garden.html node test/browser.test.js   # the same, on the single file
+    node test/offline.test.js           # the website build with no connection
 
 Word list: [SCOWL](http://wordlist.aspell.net/), see `js/WORDS-LICENSE.txt`. Rebuild it with `tools/build-words.js`.
+Fonts: Caprasimo and Figtree, SIL Open Font License, see `fonts/`.

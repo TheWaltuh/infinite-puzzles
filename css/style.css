@@ -1,3 +1,5 @@
+@font-face{font-family:Caprasimo;src:url(../fonts/caprasimo.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;font-weight:300 900;src:url(../fonts/figtree.woff2) format("woff2");font-display:swap}
 :root{color-scheme:light dark;
   --bg:light-dark(#d5efa6,#14301f);--ink:light-dark(#1c3315,#eef7dc);--soft:light-dark(#3d5a2c,#b9d3a4);
   --panel:light-dark(#f4fbe2,#1e4430);--rule:light-dark(#1c331533,#eef7dc33);--hot:light-dark(#c4264f,#ff8fab);
@@ -6,7 +8,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,"Avenir Next","Segoe UI",sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,"Avenir Next","Segoe UI",sans-serif;overflow-x:clip;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 h1,h2,h3{font-family:Caprasimo,"Cooper Black",Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:2px solid var(--ink);background:var(--panel);border-radius:12px;padding:8px 16px;font-weight:600}

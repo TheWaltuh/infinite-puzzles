@@ -1,9 +1,10 @@
 // Plays every game in a real browser with the mouse and keyboard. Needs Playwright.  node test/browser.test.js [screenshot folder]
+// PAGE=dist/endless-garden.html tests the single-file build instead of the site.
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), assert = require('assert');
 const root = path.join(__dirname, '..'), out = process.argv[2], type = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
 const srv = http.createServer((q, r) => { const f = path.join(root, q.url === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { 'content-type': type[path.extname(f)] || 'text/plain' }); r.end(d); }); }).listen(0);
 (async () => {
-  const b = await chromium.launch(), url = `http://localhost:${srv.address().port}/`, ids = ['crows', 'bees', 'snail', 'tray', 'beds', 'dew', 'vine', 'trellis', 'root'];
+  const b = await chromium.launch(), url = process.env.PAGE ? 'file://' + path.resolve(process.env.PAGE) : `http://localhost:${srv.address().port}/`, ids = ['crows', 'bees', 'snail', 'tray', 'beds', 'dew', 'vine', 'trellis', 'root'];
   /* three workers, each with its own browser context, so saved data never mixes */
   await Promise.all([0, 1, 2].map(k => run(b, url, ids.filter((_, i) => i % 3 === k), k === 0)));
   console.log('ok'); await b.close(); srv.close();

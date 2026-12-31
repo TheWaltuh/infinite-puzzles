@@ -1,0 +1,5 @@
+/* Written by tools/build.js. Saves the whole game on first visit, then serves it from there. */
+const CACHE = 'endless-garden-7ed3cb364dab', FILES = ["./","index.html","manifest.webmanifest","css/style.css","fonts/caprasimo.woff2","fonts/figtree.woff2","icons/icon-180.png","icons/icon-192.png","icons/icon-512.png","js/base.js","js/art.js","js/motion.js","js/data-clues.js","js/data-themes.js","js/data-words.js","js/gen-logic.js","js/gen-words.js","js/games/boards.js","js/games/words.js","js/app.js"];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('endless-garden-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => { if (e.request.method === 'GET' && new URL(e.request.url).origin === location.origin) e.respondWith(caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true })).then(r => r || fetch(e.request))); });

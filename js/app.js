@@ -166,5 +166,7 @@
   const hot = globalThis.claude?.hot;
   hot?.snapshot?.(() => { if (P) save(); return S; });
   hot?.ready ? hot.ready(boot) : boot(hot?.data);
+  /* hosted copies keep working offline; the single-file build has no manifest and skips this */
+  if (document.querySelector('link[rel=manifest]') && /^https?:$/.test(location.protocol)) try { navigator.serviceWorker?.register('sw.js').catch(() => {}); } catch {}
   G.debug = () => P;
 }
