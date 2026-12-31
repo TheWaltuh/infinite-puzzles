@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Endless Garden puzzles</title>
+<meta name="claude:search" content="A garden-themed collection of nine quick logic and word puzzles that never run out: solve one and the next freshly generated level starts by itself. Place scarecrows, balance bees and blooms, guide a snail, fill number trays, divide beds, join drops, trace words, climb word ladders and guess themes. Every solve plants a flower. In the spirit of daily puzzle games such as Queens, Tango and Zip, without the daily limit.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='%23e8447f'%3E%3Ccircle cx='50' cy='24' r='20'/%3E%3Ccircle cx='26' cy='44' r='20'/%3E%3Ccircle cx='74' cy='44' r='20'/%3E%3Ccircle cx='35' cy='72' r='20'/%3E%3Ccircle cx='65' cy='72' r='20'/%3E%3C/g%3E%3Ccircle cx='50' cy='50' r='16' fill='%23ffd34d'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caprasimo&family=Figtree:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main id="home" hidden>
+  <header class="sky"><div id="scene"></div><div class="title"><h1>Endless Garden</h1><p id="tally"></p></div></header>
+  <section class="packets" id="packets" aria-label="Games"></section>
+</main>
+<main id="play" hidden>
+  <nav class="bar"><a class="back" href="#garden">Garden</a><h1 id="gname"></h1><span id="clock" aria-label="Time"></span></nav>
+  <div class="cols">
+    <div class="left">
+      <div class="crate"><div id="stage"></div><div id="burst" aria-hidden="true"></div></div>
+      <p id="msg" role="status" aria-live="polite"></p>
+      <div id="extra"></div>
+      <div id="tools" class="tools"><button id="undo">Undo</button><button id="hint">Hint</button><button id="again">Restart</button><button id="skip">Skip</button></div>
+      <div id="done" class="done" hidden><div><b id="dhead"></b><span id="dsub"></span></div><button id="stay">Stay here</button><button id="next" class="big">Next puzzle</button><i id="fuse"></i></div>
+    </div>
+    <aside>
+      <h2>How to play</h2><ul id="how"></ul>
+      <fieldset><legend>Level</legend><div class="seg" id="lvl"></div></fieldset>
+      <fieldset><legend>After each solve</legend><div class="seg" id="after"><button data-v="same">Same game</button><button data-v="mix">Surprise me</button></div></fieldset>
+      <p id="stats"></p>
+    </aside>
+  </div>
+</main>
+<script src="js/base.js"></script>
+<script src="js/art.js"></script>
+<script src="js/data-clues.js"></script>
+<script src="js/data-themes.js"></script>
+<script src="js/data-words.js"></script>
+<script src="js/gen-logic.js"></script>
+<script src="js/gen-words.js"></script>
+<script src="js/games/boards.js"></script>
+<script src="js/games/words.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
